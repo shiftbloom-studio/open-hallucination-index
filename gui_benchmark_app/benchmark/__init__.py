@@ -44,7 +44,7 @@ Usage:
         report = await runner.run_comparison()
 
 Author: OHI Research Team
-License: AGPL-3.0-or-later
+License: MIT
 Version: 3.0.0
 """
 

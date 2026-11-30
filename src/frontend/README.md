@@ -195,7 +195,7 @@ Contributions are welcome. Please submit a pull request with a clear summary and
 
 ## License
 
-AGPL-3.0-or-later, see the [LICENSE](../../LICENSE) in the repository root.
+MIT, see the [LICENSE](../../LICENSE) in the repository root.
 
 ## Legal pages
 
