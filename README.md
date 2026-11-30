@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.14+-blue.svg" alt="Python 3.14+" />
-  <img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg" alt="AGPL-3.0-or-later" />
+  <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT" />
   <a href="https://github.com/shiftbloom-studio/open-hallucination-index/actions"><img src="https://github.com/shiftbloom-studio/open-hallucination-index/workflows/CI/badge.svg" alt="CI Status" /></a>
 </p>
 
@@ -136,7 +136,7 @@ open-hallucination-index/
 │   ├── runbooks/              # Deploy, rollback, token rotation, local stack
 ├── .github/workflows/         # CI: Worker deploy, Python tests, Docker builds
 ├── AGENTS.md                  # Operational knowledge for agents + humans
-└── LICENSE                    # AGPL-3.0-or-later
+└── LICENSE                    # MIT
 ```
 
 ---
@@ -321,7 +321,7 @@ Security issues: see [SECURITY.md](SECURITY.md).
 
 ## License
 
-AGPL-3.0-or-later - see [LICENSE](LICENSE). If you run a modified version as a
+MIT - see [LICENSE](LICENSE). If you run a modified version as a
 network service, publish your changes under the same license.
 
 ---

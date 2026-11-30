@@ -7,7 +7,7 @@ name = "open-hallucination-index"
 version = "0.1.0"
 description = "Middleware API for LLM hallucination detection via claim verification against trusted knowledge graphs and vector stores"
 readme = "README.md"
-license = "AGPL-3.0-or-later"
+license = "MIT"
 requires-python = ">=3.12"
 authors = [
     { name = "shiftbloom studio.", email = "hi@shiftbloom.studio" }
@@ -17,7 +17,7 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: FastAPI",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]

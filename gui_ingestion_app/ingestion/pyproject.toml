@@ -7,7 +7,7 @@ name = "open-hallucination-index-ingestion"
 version = "0.1.0"
 description = "High-performance Wikipedia ingestion pipeline for Open Hallucination Index"
 readme = "README.md"
-license = { text = "AGPL-3.0-or-later" }
+license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [
     { name = "shiftbloom studio.", email = "hi@shiftbloom.studio" }
