@@ -143,7 +143,8 @@ def _lse2(a: float, b: float) -> float:
 def _normalize_log_msg(v: np.ndarray) -> np.ndarray:
     """Renormalise a 2-vector log-message so its log-sum-exp = 0."""
     lse = _lse2(float(v[0]), float(v[1]))
-    return v - lse
+    out: np.ndarray = v - lse
+    return out
 
 
 def _trwbp_marginals_and_bound(
