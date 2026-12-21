@@ -321,8 +321,7 @@ Security issues: see [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT - see [LICENSE](LICENSE). If you run a modified version as a
-network service, publish your changes under the same license.
+MIT - see [LICENSE](LICENSE).
 
 ---
 
