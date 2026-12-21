@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#current-status">Status</a> •
+  <a href="#self-hosted">Self-hosted</a> •
   <a href="#how-it-works">How It Works</a> •
   <a href="#architecture">Architecture</a> •
   <a href="#getting-started">Getting Started</a> •
@@ -28,18 +28,18 @@ reproducible, open-source alternative to black-box "trust scores" - one
 where every verdict is backed by citable evidence and every number has
 a published calibration methodology.
 
-The live service is at **<https://ohi.shiftbloom.studio>**.
+OHI is self-hosted: you run it on your own Cloudflare account.
+**[Set up your own instance](docs/SELF_HOSTING.md)**
 
 ---
 
-## Current status
+## Self-hosted
 
-OHI is live as a **Cloudflare-native deployment** at
-<https://ohi.shiftbloom.studio>. The production path is fully hosted on
-Cloudflare and does not depend on local tunnels, local compute,
-AWS Lambda, API Gateway, DynamoDB, Bedrock, Neo4j, or Qdrant.
+OHI runs on your own Cloudflare account as a single Worker. The request path
+doesn't depend on local tunnels, local compute, AWS Lambda, API Gateway,
+DynamoDB, Bedrock, Neo4j, or Qdrant.
 
-**Live today:**
+**What an instance includes:**
 
 - Same-origin frontend, API, health checks, and MCP server on one
   Cloudflare Worker custom domain.
@@ -51,7 +51,7 @@ AWS Lambda, API Gateway, DynamoDB, Bedrock, Neo4j, or Qdrant.
 - D1 stores job mirrors, feedback, and evidence cache rows.
 - Vectorize stores/retrieves evidence vectors.
 - Workers AI handles claim decomposition, NLI, embeddings, and reranking.
-- Public MCP endpoint at `/mcp` exposes `verify_text`, `job_status`, and
+- MCP endpoint at `/mcp` exposes `verify_text`, `job_status`, and
   `search_evidence`.
 
 ---
@@ -83,7 +83,7 @@ schemas.
 ```
 Browser
    │
-   │  https://ohi.shiftbloom.studio
+   │  https://ohi.example.com
    ▼
 Cloudflare Worker custom domain
    ├─► Worker Static Assets (Next.js export)
@@ -99,7 +99,7 @@ Cloudflare Worker custom domain
 ```
 
 See [docs/CURRENT_ARCHITECTURE.md](docs/CURRENT_ARCHITECTURE.md) for
-the production SSoT.
+the full picture.
 
 ---
 
@@ -121,7 +121,7 @@ open-hallucination-index/
 │   │   └── src/lib/           # ohi-client, verify-controller, types
 │   └── ohi-mcp-server/        # Legacy standalone MCP package
 ├── cloudflare/
-│   └── ohi-worker/            # Production Cloudflare Worker/API/MCP deployment
+│   └── ohi-worker/            # The Cloudflare Worker: web interface, API, MCP
 ├── gui_ingestion_app/         # (legacy v1) Wikipedia ingestion pipeline.
 │                              #   v2 Wave 3 replaces with src/api/ingestion
 ├── gui_benchmark_app/         # Benchmark suite (Part 3)
@@ -132,6 +132,7 @@ open-hallucination-index/
 ├── tests/                     # pytest: unit/, integration/, infra/
 ├── docs/
 │   ├── API.md                 # Current API surface (v2)
+│   ├── SELF_HOSTING.md        # Set up your own instance
 │   ├── FRONTEND.md            # Frontend architecture (polling)
 │   ├── runbooks/              # Deploy, rollback, token rotation, local stack
 ├── .github/workflows/         # CI: Worker deploy, Python tests, Docker builds
@@ -191,14 +192,16 @@ docker compose -f docker/compose/pc-data.yml --profile pc-prod up -d
 See [docs/runbooks/pc-compose-start.md](docs/runbooks/pc-compose-start.md)
 for the PC stack's bring-up details.
 
-### Deploy to Cloudflare
+### Deploy to your Cloudflare account
 
-Production deployment lives in `cloudflare/ohi-worker/`.
+For the first deploy, follow [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md). It
+covers the domain, the resources to create and how to protect `/mcp`. After
+that, an update is:
 
 ```bash
 cd src/frontend
-NEXT_PUBLIC_API_BASE=https://ohi.shiftbloom.studio/api/v2 \
-NEXT_PUBLIC_SITE_URL=https://ohi.shiftbloom.studio \
+NEXT_PUBLIC_API_BASE=https://ohi.example.com/api/v2 \
+NEXT_PUBLIC_SITE_URL=https://ohi.example.com \
 pnpm run build
 
 cd ../../cloudflare/ohi-worker
@@ -220,12 +223,12 @@ pnpm exec wrangler d1 migrations apply ohi-prod --remote
 
 ## Configuration
 
-Cloudflare production bindings and variables are in
+The Worker's bindings and variables are in
 `cloudflare/ohi-worker/wrangler.jsonc`.
 
 - `ENVIRONMENT=production`
-- `SITE_ORIGIN=https://ohi.shiftbloom.studio`
-- `VERIFY_MAX_CLAIMS=8`
+- `SITE_ORIGIN`, the address of your instance
+- `VERIFY_MAX_CLAIMS=13`
 - `AI` binding for Workers AI
 - `OHI_DB` binding for D1 `ohi-prod`
 - `OHI_VECTOR` binding for Vectorize `ohi-evidence-bge-m3`
@@ -239,11 +242,11 @@ deploy, run `wrangler d1 create ohi-prod` and paste the id. Worker secrets
 `ADMIN_TOKEN` and `TURNSTILE_SECRET_KEY` come from `OHI_ADMIN_TOKEN` and
 `TURNSTILE_SECRET_KEY` (see `cloudflare/ohi-worker/.dev.vars.example`).
 
-Frontend production public env:
+Public variables for the frontend build:
 
 ```env
-NEXT_PUBLIC_API_BASE=https://ohi.shiftbloom.studio/api/v2
-NEXT_PUBLIC_SITE_URL=https://ohi.shiftbloom.studio
+NEXT_PUBLIC_API_BASE=https://ohi.example.com/api/v2
+NEXT_PUBLIC_SITE_URL=https://ohi.example.com
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=<from repo variable TURNSTILE_SITE_KEY>
 # Legal pages: operator details from deploy secrets, never from source
 NEXT_PUBLIC_OPERATOR_NAME=...
@@ -271,14 +274,18 @@ Summary:
 | `GET /health/deep` | Per-layer health for decomposition, Wikimedia, Vectorize, and NLI |
 | `POST /mcp` | Streamable HTTP MCP endpoint |
 
-The public Cloudflare deployment currently does not require API keys for
-the verification endpoints. Add rate limiting or Turnstile before
-opening high-volume public traffic.
+The verification endpoints don't ask for an API key. `POST /api/v2/verify`
+has a per-IP limit and optional Turnstile. `/mcp` has neither, and each
+`verify_text` call there runs on your Workers AI account, so put it behind
+Cloudflare Access or a rate limiting rule. See
+[Protect it before you deploy](docs/SELF_HOSTING.md#4-protect-it-before-you-deploy).
 
 ---
 
 ## Documentation
 
+- [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) - set up, protect and seed
+  your own instance
 - [docs/API.md](docs/API.md) - v2 API reference (endpoints, schemas,
   polling flow, rigor tiers)
 - [docs/FRONTEND.md](docs/FRONTEND.md) - frontend architecture (static

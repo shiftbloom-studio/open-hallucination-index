@@ -1,25 +1,25 @@
 # Open Hallucination Index - Frontend Documentation
 
-> **Status:** Next.js 16 static export served by Cloudflare Worker Static Assets at `https://ohi.shiftbloom.studio`.
-> The browser talks to the same origin API at `https://ohi.shiftbloom.studio/api/v2`.
+> **Status:** Next.js 16 static export served by Cloudflare Worker Static Assets on your own domain, `https://ohi.example.com` in the examples.
+> The browser talks to the same origin API at `https://ohi.example.com/api/v2`.
 
 ---
 
 ## Deployment
 
 - **Hosting:** Cloudflare Worker Static Assets, configured in `cloudflare/ohi-worker/wrangler.jsonc`.
-- **Domain:** `ohi.shiftbloom.studio` Worker custom domain.
+- **Domain:** your Worker custom domain, set in `wrangler.jsonc`.
 - **Build output:** `src/frontend/out`.
 - **Production env vars:**
-  - `NEXT_PUBLIC_API_BASE=https://ohi.shiftbloom.studio/api/v2`
-  - `NEXT_PUBLIC_SITE_URL=https://ohi.shiftbloom.studio`
+  - `NEXT_PUBLIC_API_BASE=https://ohi.example.com/api/v2`
+  - `NEXT_PUBLIC_SITE_URL=https://ohi.example.com`
 
 Build the frontend before deploying the Worker:
 
 ```bash
 cd src/frontend
-NEXT_PUBLIC_API_BASE=https://ohi.shiftbloom.studio/api/v2 \
-NEXT_PUBLIC_SITE_URL=https://ohi.shiftbloom.studio \
+NEXT_PUBLIC_API_BASE=https://ohi.example.com/api/v2 \
+NEXT_PUBLIC_SITE_URL=https://ohi.example.com \
 pnpm run build
 ```
 
@@ -86,17 +86,17 @@ There is no Next.js server runtime in production and no frontend proxy route. Th
 cd src/frontend
 pnpm run lint
 pnpm run test:run
-NEXT_PUBLIC_API_BASE=https://ohi.shiftbloom.studio/api/v2 \
-NEXT_PUBLIC_SITE_URL=https://ohi.shiftbloom.studio \
+NEXT_PUBLIC_API_BASE=https://ohi.example.com/api/v2 \
+NEXT_PUBLIC_SITE_URL=https://ohi.example.com \
 pnpm run build
 ```
 
-Production smoke:
+Smoke test for your instance (with Turnstile on, `/verify` also needs a token):
 
 ```bash
-curl -sS https://ohi.shiftbloom.studio/health/ready
-curl -sS https://ohi.shiftbloom.studio/health/deep
-curl -sS -X POST https://ohi.shiftbloom.studio/api/v2/verify \
+curl -sS https://ohi.example.com/health/ready
+curl -sS https://ohi.example.com/health/deep
+curl -sS -X POST https://ohi.example.com/api/v2/verify \
   -H 'content-type: application/json' \
   --data '{"text":"The Eiffel Tower is in Paris.","options":{"rigor":"fast","max_claims":1}}'
 ```

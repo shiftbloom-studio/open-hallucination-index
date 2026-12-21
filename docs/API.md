@@ -1,8 +1,8 @@
 # Open Hallucination Index API
 
-**Production base URL:** `https://ohi.shiftbloom.studio`
+**Base URL:** the domain of your instance, `https://ohi.example.com` in the examples. See [SELF_HOSTING.md](SELF_HOSTING.md) to set one up.
 
-The production API is served by the Cloudflare Worker in `cloudflare/ohi-worker`. All verification API routes live under `/api/v2`; health and MCP routes live at the origin root.
+The API is served by the Cloudflare Worker in `cloudflare/ohi-worker`. All verification API routes live under `/api/v2`; health and MCP routes live at the origin root.
 
 ## Endpoints
 
@@ -40,7 +40,7 @@ Request:
 }
 ```
 
-Production requires `turnstile_token` from the frontend Cloudflare Turnstile widget. Direct public submissions without it return `403 turnstile_required`.
+When the `TURNSTILE_SECRET_KEY` secret is set, requests need a `turnstile_token` from the frontend Cloudflare Turnstile widget or the admin token. Submissions without either return `403 turnstile_required`.
 
 Response:
 
@@ -159,12 +159,12 @@ Evidence rows contain:
 
 ## MCP
 
-The Worker exposes a Streamable HTTP MCP server at `/mcp`.
+The Worker exposes a Streamable HTTP MCP server at `/mcp`. It has no rate limit of its own, so [protect it](SELF_HOSTING.md#4-protect-it-before-you-deploy) before you share the address.
 
 Initialize:
 
 ```bash
-curl -sS -X POST https://ohi.shiftbloom.studio/mcp \
+curl -sS -X POST https://ohi.example.com/mcp \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
   --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"client","version":"1.0.0"}}}'
@@ -204,7 +204,7 @@ Admin endpoints require `Authorization: Bearer <ADMIN_TOKEN>` or `X-OHI-Admin-To
 Start a curated Wikipedia seed:
 
 ```bash
-curl -sS -X POST https://ohi.shiftbloom.studio/api/v2/admin/corpus/runs \
+curl -sS -X POST https://ohi.example.com/api/v2/admin/corpus/runs \
   -H "authorization: Bearer $ADMIN_TOKEN" \
   -H "content-type: application/json" \
   --data '{"source":"wikipedia","mode":"seed","limit":1000}'
@@ -212,7 +212,7 @@ curl -sS -X POST https://ohi.shiftbloom.studio/api/v2/admin/corpus/runs \
 
 Corpus runs are orchestrated by Cloudflare Workflows, fanned out through `ohi-corpus-ingest`, embedded with Workers AI, stored in D1, archived as raw JSON objects in R2, and indexed into Vectorize. New runs expose `batches_total` and `batches_completed`; completion is idempotent per `(run_id, batch)` to tolerate Cloudflare Queues at-least-once delivery.
 
-Current verified production corpus:
+Reference numbers from the studio's own seeding runs:
 
 - D1: 987 documents, 3,366 chunks, 25 Wikidata entities, 1,263 graph edges.
 - R2: bucket `ohi-corpus-prod`.

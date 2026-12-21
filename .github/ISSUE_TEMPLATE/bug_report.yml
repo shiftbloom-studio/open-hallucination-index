@@ -23,7 +23,7 @@ body:
       label: Steps to Reproduce
       description: Minimal steps to reproduce the behavior.
       placeholder: |
-        1. Open https://ohi.shiftbloom.studio/verify
+        1. Open /verify on your instance
         2. Paste this text: ...
         3. See error...
     validations:
@@ -58,7 +58,6 @@ body:
       label: Environment
       description: How are you running OHI?
       options:
-        - Live site (ohi.shiftbloom.studio)
         - MCP endpoint (/mcp)
         - Local wrangler dev
         - Own Cloudflare deployment

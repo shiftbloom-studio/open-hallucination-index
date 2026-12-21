@@ -1,17 +1,18 @@
 # Current Architecture
 
-This file is the reference for how OHI runs in production. If another doc
-disagrees with it, this file wins.
+This file is the reference for how a deployed OHI instance is built. If another
+doc disagrees with it, this file wins. To set one up, see
+[SELF_HOSTING.md](SELF_HOSTING.md).
 
-- Public URL: `https://ohi.shiftbloom.studio`
+- Address: your own domain, `https://ohi.example.com` in the examples
 - Worker: `ohi-cloudflare`
 - Health probes:
   - `GET /health/live`: process is up, no bindings needed
   - `GET /health/ready`: D1, Durable Objects, Queue, Workers AI and Vectorize are bound
   - `GET /health/deep`: runs a real claim through Workers AI, Wikipedia and Vectorize. The probe pair is cached by AI Gateway for an hour, so a fast reading is a cache hit and a slow one (around 5 s) means both ensemble models ran.
-- Abuse protection: `/verify` and `POST /api/v2/verify` require a Turnstile token, and the zone WAF challenges scripted clients on `/api/v2/verify` and `/mcp`. Admin routes under `/api/v2/admin/*` use `ADMIN_TOKEN` instead.
+- Abuse protection: `/verify` and `POST /api/v2/verify` require a Turnstile token once `TURNSTILE_SECRET_KEY` is set. `/mcp` has no limit in the Worker, so protect it with Cloudflare Access or a rate limiting rule on your zone (see [SELF_HOSTING.md](SELF_HOSTING.md#4-protect-it-before-you-deploy)). Admin routes under `/api/v2/admin/*` use `ADMIN_TOKEN` instead.
 - MCP: `POST /mcp` exposes 25 tools, the OHI tools plus the multi-source knowledge tools from `src/ohi-mcp-server`.
-- Corpus: Vectorize index `ohi-evidence-bge-m3` (1024 dimensions, cosine), document and chunk metadata plus a Wikidata entity graph in D1, raw documents archived in R2 bucket `ohi-corpus-prod`. Check the live numbers with `GET /api/v2/admin/corpus`.
+- Corpus: Vectorize index `ohi-evidence-bge-m3` (1024 dimensions, cosine), document and chunk metadata plus a Wikidata entity graph in D1, raw documents archived in R2 bucket `ohi-corpus-prod`. Check your numbers with `GET /api/v2/admin/corpus`.
 
 **Evidence-evaluation rework (deployed, `cloudflare/ohi-worker/src/index.ts`):** fixes basic false claims scoring as high as ~70% true due to a single topically-adjacent but non-entailing "support" classification dominating `p_true` with no penalty for how loosely related the evidence actually was.
 - NLI classification is now an ensemble of two Workers AI models (`@cf/google/gemma-3-12b-it` via `guided_json` + `@cf/meta/llama-3.3-70b-instruct-fp8-fast` via `response_format`/`json_schema`) run concurrently per evidence item, with disagreement downgrading toward neutral/refute instead of trusting a single model's "support" call.
@@ -78,7 +79,7 @@ flowchart LR
 
 ### Production Flow Summary
 
-1. Cloudflare DNS routes `ohi.shiftbloom.studio` directly to the Worker custom domain.
+1. Cloudflare DNS routes `ohi.example.com` directly to the Worker custom domain.
 2. The Worker serves the statically exported Next.js frontend from `src/frontend/out` via Worker Static Assets.
 3. The same Worker handles `GET /health/*`, `GET/POST /api/v2/*`, and `POST /mcp`.
 4. `POST /api/v2/verify` validates the request, creates a job in a `JobObject` Durable Object, mirrors job metadata to D1, and sends a message to the `ohi-verify` Queue.
@@ -91,7 +92,7 @@ flowchart LR
 6. The job Durable Object stores live status and the final verdict; D1 mirrors durable history, feedback, evidence cache, corpus documents/chunks, Wikidata entities, and graph edges.
 7. Corpus ingestion is started through admin endpoints, orchestrated by the `ohi-corpus-ingestion` Workflow, fanned out through `ohi-corpus-ingest`, embedded with Workers AI, stored in D1, archived as raw JSON in R2, and upserted into Vectorize. Queue completion is idempotent per `(run_id, batch)` to tolerate at-least-once delivery.
 8. MCP is served at `/mcp` by the `OhiMCP` Agents SDK Durable Object binding named `MCP_OBJECT`.
-9. Public verification is protected by Cloudflare Turnstile, a `RateLimitObject` Durable Object, and zone WAF/rate-limit rules. The dedicated Turnstile widget is `Open Hallucination Index Verify`.
+9. Public verification is protected by Cloudflare Turnstile, a `RateLimitObject` Durable Object, and the WAF and rate limiting rules you add to your zone. The Turnstile widget is one you create, called `Open Hallucination Index Verify` here.
 
 Everything in the request path runs on Cloudflare. There are no tunnels, local GPUs or self-hosted databases.
 
@@ -114,7 +115,7 @@ Everything in the request path runs on Cloudflare. There are no tunnels, local G
 | Queues | `ohi-corpus-ingest-dlq` | Dead-letter queue for failed corpus messages |
 | Workers AI | `AI` binding | Claim decomposition, NLI, embeddings, reranking |
 | Turnstile | `Open Hallucination Index Verify` | Browser challenge for public verification submissions |
-| WAF / Rulesets | `ohi-prod-waf-custom`, `ohi-prod-rate-limits` | SSRF/file-probe blocking, scripted-client challenge, edge rate limiting |
+| WAF / Rulesets | your own, for example `ohi-prod-waf-custom`, `ohi-prod-rate-limits` | SSRF/file-probe blocking, scripted-client challenge, edge rate limiting |
 | Observability | Worker observability enabled | Runtime logs and errors |
 
 ## 3. Deployment
@@ -134,8 +135,8 @@ Before deployment, build the frontend export:
 
 ```bash
 cd src/frontend
-NEXT_PUBLIC_API_BASE=https://ohi.shiftbloom.studio/api/v2 \
-NEXT_PUBLIC_SITE_URL=https://ohi.shiftbloom.studio \
+NEXT_PUBLIC_API_BASE=https://ohi.example.com/api/v2 \
+NEXT_PUBLIC_SITE_URL=https://ohi.example.com \
 pnpm run build
 ```
 
