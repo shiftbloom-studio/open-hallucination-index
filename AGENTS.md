@@ -13,7 +13,7 @@ Goal: fast orientation, correct dev loops, and safe operations across the Cloudf
 
 ## Fast mental model (what talks to what)
 
-- Production URL: `https://ohi.shiftbloom.studio`
+- Self-hosted only: the studio runs no instance. `https://ohi.example.com` stands for the operator's own domain; setup is in `docs/SELF_HOSTING.md`.
 - Production Worker package: `cloudflare/ohi-worker`
 - Production API base prefix: `/api/v2`
 - Frontend is a Next.js static export served by Cloudflare Worker Static Assets. There is no production Next.js server and no frontend proxy route.
@@ -22,7 +22,7 @@ Goal: fast orientation, correct dev loops, and safe operations across the Cloudf
   - `/api/v2/*` -> Worker API
   - `/health/*` -> Worker health probes
   - `/mcp` -> Cloudflare Agents SDK MCP server
-- Hosted production resources:
+- Resources an instance needs:
   - Durable Objects: `JobObject`, `OhiMCP` bound as `MCP_OBJECT`
   - D1: `ohi-prod`
   - Vectorize: `ohi-evidence-bge-m3`
@@ -112,7 +112,7 @@ Security gotchas:
 - Build frontend static assets:
   - `cd src/frontend`
   - `pnpm install`
-  - `NEXT_PUBLIC_API_BASE=https://ohi.shiftbloom.studio/api/v2 NEXT_PUBLIC_SITE_URL=https://ohi.shiftbloom.studio pnpm run build`
+  - `NEXT_PUBLIC_API_BASE=https://ohi.example.com/api/v2 NEXT_PUBLIC_SITE_URL=https://ohi.example.com pnpm run build`
 - Validate and deploy Worker:
   - `cd cloudflare/ohi-worker`
   - `pnpm install`
@@ -123,8 +123,8 @@ Security gotchas:
 - Apply D1 migrations when changed:
   - `cd cloudflare/ohi-worker && pnpm exec wrangler d1 migrations apply ohi-prod --remote`
 - Smoke production:
-  - `curl -sS https://ohi.shiftbloom.studio/health/ready`
-  - `curl -sS https://ohi.shiftbloom.studio/health/deep`
+  - `curl -sS https://ohi.example.com/health/ready`
+  - `curl -sS https://ohi.example.com/health/deep`
 
 ### 1) Local-first legacy stack
 
@@ -182,7 +182,7 @@ Frontend - `src/frontend` (Next.js):
 - `pnpm install`
 - `pnpm run lint`
 - `pnpm run test:run`
-- `NEXT_PUBLIC_API_BASE=https://ohi.shiftbloom.studio/api/v2 NEXT_PUBLIC_SITE_URL=https://ohi.shiftbloom.studio pnpm run build`
+- `NEXT_PUBLIC_API_BASE=https://ohi.example.com/api/v2 NEXT_PUBLIC_SITE_URL=https://ohi.example.com pnpm run build`
 - `pnpm run test:e2e` (only if routes/auth/proxy changed)
 
 Cloudflare Worker - `cloudflare/ohi-worker`:
@@ -213,13 +213,13 @@ Benchmark - `gui_benchmark_app/benchmark`:
 ## Debug checklist (quick)
 
 - Production Worker ready?
-  - `GET https://ohi.shiftbloom.studio/health/ready`
+  - `GET https://ohi.example.com/health/ready`
 - Deep pipeline ready?
-  - `GET https://ohi.shiftbloom.studio/health/deep`
+  - `GET https://ohi.example.com/health/deep`
 - MCP up?
-  - `POST https://ohi.shiftbloom.studio/mcp` with MCP initialize JSON-RPC.
+  - `POST https://ohi.example.com/mcp` with MCP initialize JSON-RPC.
 - Frontend -> API ok?
-  - Verify `NEXT_PUBLIC_API_BASE=https://ohi.shiftbloom.studio/api/v2` in the frontend build.
+  - Verify `NEXT_PUBLIC_API_BASE=https://ohi.example.com/api/v2` in the frontend build.
 - Getting 401/403 from API?
   - Confirm `API_API_KEY` (backend) and `DEFAULT_API_KEY` (frontend proxy) match.
   - If calling FastAPI directly (not via `/api/ohi/*`), include `X-API-Key: <API_API_KEY>`.
@@ -235,6 +235,7 @@ Benchmark - `gui_benchmark_app/benchmark`:
 
 ## Docs for deeper context
 
+- `docs/SELF_HOSTING.md` - setup, protection and seeding of an instance
 - `docs/CONTRIBUTING.md` - conventions and PR hygiene
 - `docs/API.md` - API endpoints + request/response schemas
 - `docs/FRONTEND.md` - frontend UX/data flow principles
@@ -263,7 +264,8 @@ Benchmark - `gui_benchmark_app/benchmark`:
    `relevance_score` decides whether a passage counts at all. This fixed
    false claims scoring around 70 % true because one loosely related
    "support" passage dominated `p_true`.
-4. Turnstile plus zone WAF and rate-limit rules protect public traffic.
+4. Turnstile and a per-IP limit protect `/api/v2/verify`; zone WAF and
+   rate-limit rules are up to the operator.
    There are no user accounts.
 5. Corpus growth runs as a Workflow so long fetch chains retry and resume.
 
@@ -272,7 +274,8 @@ Benchmark - `gui_benchmark_app/benchmark`:
 - CI overwrites the Worker secrets `ADMIN_TOKEN` and `TURNSTILE_SECRET_KEY`
   from the GitHub secrets `OHI_ADMIN_TOKEN` and `TURNSTILE_SECRET_KEY` on
   every green deploy. Rotate both places or the old value comes back.
-- Plain `curl` against `/api/v2/verify` and `/mcp` hits the WAF challenge
-  for scripted clients. That is intended. Admin routes are not behind it.
+- Plain `curl` against `/api/v2/verify` and `/mcp` hits a WAF challenge
+  if the operator added one for scripted clients. The Worker itself does not
+  limit `/mcp`, see `docs/SELF_HOSTING.md`.
 - Queue consumers must stay idempotent per `(run_id, batch)` or per job id.
   Delivery is at least once.

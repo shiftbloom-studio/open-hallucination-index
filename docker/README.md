@@ -28,10 +28,10 @@ docker/
 
 ## Canonical stacks
 
-### Production
+### Cloudflare instance
 
-Production runs on Cloudflare, see
-[docs/CURRENT_ARCHITECTURE.md](../docs/CURRENT_ARCHITECTURE.md). The
+The deployed version runs on Cloudflare, see
+[docs/SELF_HOSTING.md](../docs/SELF_HOSTING.md). The
 containers here run the Python research stack (`src/api`) with Neo4j,
 Qdrant and friends on your own machine.
 

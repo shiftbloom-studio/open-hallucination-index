@@ -14,14 +14,14 @@ If the rest of this guide feels heavy, start at https://github.com/shiftbloom-st
 
 ## First Worker evening
 
-Production is the Cloudflare Worker in `cloudflare/ohi-worker/`. The FastAPI app in `src/api/` (`ohi-server`) is a legacy local stack. You do not need Docker, Neo4j, Qdrant, Redis, or `ohi-server` to work on the Worker.
+A deployed instance is the Cloudflare Worker in `cloudflare/ohi-worker/`. The FastAPI app in `src/api/` (`ohi-server`) is a legacy local stack. You do not need Docker, Neo4j, Qdrant, Redis, or `ohi-server` to work on the Worker.
 
-| | Production Worker | `ohi-server` (`src/api`) |
+| | Cloudflare Worker | `ohi-server` (`src/api`) |
 |---|---|---|
 | Runtime | Cloudflare Workers (`wrangler`) | FastAPI / Python |
 | Public API | `/api/v2` | `/api/v1` |
 | Stores | D1, Vectorize, R2, Durable Objects | Neo4j, Qdrant, Redis |
-| In the live request path? | Yes (`https://ohi.shiftbloom.studio`) | No |
+| In the request path of an instance? | Yes | No |
 
 Topology and the short recommended loop live in [CURRENT_ARCHITECTURE.md](CURRENT_ARCHITECTURE.md) §4.
 
@@ -41,7 +41,7 @@ pnpm run build   # wrangler deploy --dry-run --outdir dist
 
 `pnpm run dev` runs `wrangler dev` (local Miniflare by default). Pair it with the frontend loop from CURRENT_ARCHITECTURE §4 (`NEXT_PUBLIC_API_BASE=http://localhost:8787/api/v2`). `wrangler.jsonc` serves static assets from `src/frontend/out`; build that export if you need the Worker to serve pages.
 
-Do not run these on a first evening (they touch production):
+Do not run these on a first evening (they change a deployed instance):
 
 - `pnpm run deploy` / `wrangler deploy`
 - `wrangler d1 migrations apply ohi-prod --remote`

@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-Only the current `main` branch and the live deployment at
-<https://ohi.shiftbloom.studio> receive security fixes.
+Security fixes go to the current `main` branch. If you run your own instance,
+update it from there.
 
 ## Reporting a vulnerability
 
