@@ -111,7 +111,9 @@ Checks also work before the index is seeded, with live lookups only.
 ## Deploying from GitHub Actions
 
 `.github/workflows/cloudflare-production.yml` can deploy your fork. Replace the
-studio's domain in its build and health check steps, add the secrets listed in
+studio's domain in its build and health check steps, add `NEXT_PUBLIC_SITE_URL`,
+`NEXT_PUBLIC_OPERATOR_STUDIO` and `NEXT_PUBLIC_OPERATOR_EMAIL` to the build step,
+which doesn't set them, add the secrets listed in
 [the token runbook](runbooks/cloudflare-api-token-rotate.md) to an environment
 named `production`, and start the workflow by hand on `main` from the Actions
 tab.
